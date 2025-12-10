@@ -71,6 +71,55 @@ function buildControlStyle(control, parentLayout, layoutType, isContainer, devMo
     ...layoutStyle
   };
 
+  // Handle Z-index
+  if (props.ZIndex !== undefined) {
+    const zIndex = resolveNumericValue(props.ZIndex);
+    if (zIndex !== undefined) {
+      style.zIndex = zIndex;
+    }
+  }
+
+  // Handle anchor points (transform-origin)
+  if (props.Anchor !== undefined || props.AnchorPoint !== undefined) {
+    style.transformOrigin = resolveAnchor(props.Anchor || props.AnchorPoint);
+  }
+
+  // Handle rotation
+  if (props.Rotation !== undefined) {
+    const rotation = resolveNumericValue(props.Rotation);
+    if (rotation !== undefined && rotation !== 0) {
+      style.transform = `rotate(${rotation}deg)`;
+    }
+  }
+
+  // Handle scale
+  if (props.Scale !== undefined) {
+    const scale = resolveNumericValue(props.Scale);
+    if (scale !== undefined && scale !== 1) {
+      const existingTransform = style.transform || '';
+      style.transform = `${existingTransform} scale(${scale})`.trim();
+    }
+  }
+
+  // Handle aspect ratio for responsive containers
+  if (props.AspectRatio !== undefined) {
+    style.aspectRatio = resolveAspectRatioValue(props.AspectRatio);
+  }
+
+  // Handle min/max width/height for responsive design
+  if (props.MinWidth !== undefined) {
+    style.minWidth = resolvePixelValue(props.MinWidth);
+  }
+  if (props.MaxWidth !== undefined) {
+    style.maxWidth = resolvePixelValue(props.MaxWidth);
+  }
+  if (props.MinHeight !== undefined) {
+    style.minHeight = resolvePixelValue(props.MinHeight);
+  }
+  if (props.MaxHeight !== undefined) {
+    style.maxHeight = resolvePixelValue(props.MaxHeight);
+  }
+
   // Add dev mode visual indicators
   if (devMode) {
     style.outline = '1px dashed rgba(0, 120, 212, 0.3)';
@@ -286,6 +335,122 @@ function resolveOverflow(value) {
     '=Overflow.Visible': 'visible'
   };
   return map[value] || 'visible';
+}
+
+/**
+ * Resolve numeric value from various formats
+ */
+function resolveNumericValue(value) {
+  if (value === null || value === undefined) return undefined;
+
+  // Handle direct numbers
+  if (typeof value === 'number') return value;
+
+  // Handle formula objects
+  if (typeof value === 'object' && value.isFormula) {
+    if (value.staticValue !== null && typeof value.staticValue === 'number') {
+      return value.staticValue;
+    }
+    return undefined;
+  }
+
+  // Handle formula strings
+  if (typeof value === 'string') {
+    if (value.startsWith('=')) {
+      const formula = value.substring(1);
+      const num = parseFloat(formula);
+      if (!isNaN(num)) return num;
+    } else {
+      const num = parseFloat(value);
+      if (!isNaN(num)) return num;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Resolve anchor point value
+ */
+function resolveAnchor(value) {
+  const anchorMap = {
+    'Anchor.TopLeft': 'top left',
+    'Anchor.TopCenter': 'top center',
+    'Anchor.TopRight': 'top right',
+    'Anchor.MiddleLeft': 'center left',
+    'Anchor.MiddleCenter': 'center center',
+    'Anchor.Center': 'center center',
+    'Anchor.MiddleRight': 'center right',
+    'Anchor.BottomLeft': 'bottom left',
+    'Anchor.BottomCenter': 'bottom center',
+    'Anchor.BottomRight': 'bottom right',
+    // Short forms
+    'TopLeft': 'top left',
+    'TopCenter': 'top center',
+    'TopRight': 'top right',
+    'MiddleLeft': 'center left',
+    'MiddleCenter': 'center center',
+    'Center': 'center center',
+    'MiddleRight': 'center right',
+    'BottomLeft': 'bottom left',
+    'BottomCenter': 'bottom center',
+    'BottomRight': 'bottom right',
+  };
+
+  if (typeof value === 'string') {
+    if (value.startsWith('=')) {
+      const anchor = value.substring(1);
+      return anchorMap[anchor] || 'center center';
+    }
+    return anchorMap[value] || 'center center';
+  }
+
+  return 'center center';
+}
+
+/**
+ * Resolve aspect ratio value
+ */
+function resolveAspectRatioValue(value) {
+  if (!value) return undefined;
+
+  // Handle numeric ratios
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  // Handle string values
+  if (typeof value === 'string') {
+    // Handle formula strings
+    if (value.startsWith('=')) {
+      value = value.substring(1);
+    }
+
+    // Handle "16:9" format
+    const colonMatch = value.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+    if (colonMatch) {
+      return `${colonMatch[1]} / ${colonMatch[2]}`;
+    }
+
+    // Handle "16/9" format
+    const slashMatch = value.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if (slashMatch) {
+      return `${slashMatch[1]} / ${slashMatch[2]}`;
+    }
+
+    // Handle direct numeric string
+    const num = parseFloat(value);
+    if (!isNaN(num)) {
+      return num;
+    }
+  }
+
+  // Handle formula objects
+  if (typeof value === 'object' && value.isFormula && value.staticValue !== null) {
+    return resolveAspectRatioValue(value.staticValue);
+  }
+
+  return undefined;
 }
 
 export default DynamicControl;

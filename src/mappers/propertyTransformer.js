@@ -51,8 +51,54 @@ export function transformPropertiesToStyle(properties, parentContext = {}) {
     style.borderWidth = thickness;
     style.borderStyle = 'solid';
   }
+
+  // Border radius - supports individual corners and shorthand
   if (properties.BorderRadius !== undefined) {
     style.borderRadius = resolveValue(properties.BorderRadius, 'px');
+  }
+  // Individual corner border radius
+  if (properties.RadiusTopLeft !== undefined) {
+    style.borderTopLeftRadius = resolveValue(properties.RadiusTopLeft, 'px');
+  }
+  if (properties.RadiusTopRight !== undefined) {
+    style.borderTopRightRadius = resolveValue(properties.RadiusTopRight, 'px');
+  }
+  if (properties.RadiusBottomLeft !== undefined) {
+    style.borderBottomLeftRadius = resolveValue(properties.RadiusBottomLeft, 'px');
+  }
+  if (properties.RadiusBottomRight !== undefined) {
+    style.borderBottomRightRadius = resolveValue(properties.RadiusBottomRight, 'px');
+  }
+
+  // Shadow/Drop Shadow properties
+  if (properties.DropShadow !== undefined || properties.Shadow !== undefined) {
+    const shadowEnabled = resolveBoolean(properties.DropShadow ?? properties.Shadow);
+    if (shadowEnabled) {
+      const shadowBlur = resolveValue(properties.ShadowBlur, '', {}, null) || 8;
+      const shadowOffsetX = resolveValue(properties.ShadowOffsetX, '', {}, null) || 0;
+      const shadowOffsetY = resolveValue(properties.ShadowOffsetY, '', {}, null) || 4;
+      const shadowColor = resolveColor(properties.ShadowColor) || 'rgba(0, 0, 0, 0.25)';
+      const shadowSpread = resolveValue(properties.ShadowSpread, '', {}, null) || 0;
+      style.boxShadow = `${shadowOffsetX}px ${shadowOffsetY}px ${shadowBlur}px ${shadowSpread}px ${shadowColor}`;
+    }
+  }
+
+  // Explicit box shadow property
+  if (properties.BoxShadow !== undefined) {
+    style.boxShadow = resolveBoxShadow(properties.BoxShadow);
+  }
+
+  // Gradient fill support
+  if (properties.GradientFill !== undefined || properties.Gradient !== undefined) {
+    const gradient = resolveGradient(properties.GradientFill || properties.Gradient);
+    if (gradient) {
+      style.background = gradient;
+    }
+  }
+
+  // Z-Index / Layer ordering
+  if (properties.ZIndex !== undefined) {
+    style.zIndex = resolveValue(properties.ZIndex);
   }
 
   // Typography
@@ -478,7 +524,285 @@ export function getPropertyValue(property, defaultValue = null) {
   return property;
 }
 
+/**
+ * Resolve box shadow value
+ */
+function resolveBoxShadow(value) {
+  if (!value) return undefined;
+
+  // Handle Power Apps shadow presets
+  const shadowPresets = {
+    'Shadow.None': 'none',
+    'Shadow.Light': '0 2px 4px rgba(0, 0, 0, 0.1)',
+    'Shadow.Medium': '0 4px 8px rgba(0, 0, 0, 0.15)',
+    'Shadow.Heavy': '0 8px 16px rgba(0, 0, 0, 0.2)',
+    'Shadow.Soft': '0 4px 12px rgba(0, 0, 0, 0.08)',
+    'Shadow.Hard': '0 2px 4px rgba(0, 0, 0, 0.3)',
+    'Shadow.Inner': 'inset 0 2px 4px rgba(0, 0, 0, 0.1)',
+  };
+
+  if (typeof value === 'string') {
+    if (value.startsWith('=')) {
+      const preset = value.substring(1);
+      if (shadowPresets[preset]) return shadowPresets[preset];
+    }
+    if (shadowPresets[value]) return shadowPresets[value];
+    return value; // Return as-is if it's already a CSS shadow value
+  }
+
+  return undefined;
+}
+
+/**
+ * Resolve gradient value
+ */
+function resolveGradient(value) {
+  if (!value) return undefined;
+
+  // Handle formula objects
+  if (typeof value === 'object' && value.isFormula) {
+    return parseGradientFormula(value.formula);
+  }
+
+  // Handle formula strings
+  if (typeof value === 'string' && value.startsWith('=')) {
+    return parseGradientFormula(value.substring(1));
+  }
+
+  // Handle direct CSS gradient strings
+  if (typeof value === 'string' && (
+    value.includes('linear-gradient') ||
+    value.includes('radial-gradient') ||
+    value.includes('conic-gradient')
+  )) {
+    return value;
+  }
+
+  return undefined;
+}
+
+/**
+ * Parse Power Apps gradient formula
+ */
+function parseGradientFormula(formula) {
+  if (!formula) return null;
+
+  // Handle ColorValue gradients like ColorValue("#ff0000")
+  // Handle LinearGradient function
+  const linearMatch = formula.match(/LinearGradient\s*\(\s*(.+)\s*\)/i);
+  if (linearMatch) {
+    const params = linearMatch[1];
+    // Try to parse gradient direction and color stops
+    return `linear-gradient(180deg, ${parseGradientParams(params)})`;
+  }
+
+  // Handle RadialGradient function
+  const radialMatch = formula.match(/RadialGradient\s*\(\s*(.+)\s*\)/i);
+  if (radialMatch) {
+    const params = radialMatch[1];
+    return `radial-gradient(circle, ${parseGradientParams(params)})`;
+  }
+
+  // Power Apps gradient preset patterns
+  const gradientPresets = {
+    'Gradient.Horizontal': 'linear-gradient(90deg, var(--start-color, #0078d4), var(--end-color, #00bcf2))',
+    'Gradient.Vertical': 'linear-gradient(180deg, var(--start-color, #0078d4), var(--end-color, #00bcf2))',
+    'Gradient.Diagonal': 'linear-gradient(45deg, var(--start-color, #0078d4), var(--end-color, #00bcf2))',
+    'Gradient.Radial': 'radial-gradient(circle, var(--start-color, #0078d4), var(--end-color, #00bcf2))',
+  };
+
+  if (gradientPresets[formula]) {
+    return gradientPresets[formula];
+  }
+
+  return null;
+}
+
+/**
+ * Parse gradient parameters from formula
+ */
+function parseGradientParams(params) {
+  // Split by comma but not within parentheses
+  const parts = [];
+  let current = '';
+  let depth = 0;
+
+  for (const char of params) {
+    if (char === '(') depth++;
+    if (char === ')') depth--;
+    if (char === ',' && depth === 0) {
+      parts.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+
+  // Convert each part to a CSS color
+  const colors = parts.map(part => {
+    // Check for RGBA
+    const rgbaMatch = part.match(/RGBA\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/i);
+    if (rgbaMatch) {
+      return `rgba(${rgbaMatch[1]}, ${rgbaMatch[2]}, ${rgbaMatch[3]}, ${rgbaMatch[4]})`;
+    }
+
+    // Check for color constants
+    const colorConstant = part.match(/Color\.(\w+)/i);
+    if (colorConstant) {
+      const colorMap = {
+        'White': '#ffffff',
+        'Black': '#000000',
+        'Red': '#ff0000',
+        'Green': '#00ff00',
+        'Blue': '#0000ff',
+        'Yellow': '#ffff00',
+        'Purple': '#800080',
+        'Orange': '#ffa500',
+        'Gray': '#808080',
+        'Transparent': 'transparent'
+      };
+      return colorMap[colorConstant[1]] || '#0078d4';
+    }
+
+    // Check for hex color
+    if (part.match(/^#[0-9a-fA-F]{3,8}$/)) {
+      return part;
+    }
+
+    return '#0078d4'; // Default color
+  });
+
+  return colors.join(', ');
+}
+
+/**
+ * Resolve anchor point for positioning
+ * Returns transform-origin value based on Power Apps anchor
+ */
+export function resolveAnchorPoint(value) {
+  const anchorMap = {
+    'Anchor.TopLeft': 'top left',
+    'Anchor.TopCenter': 'top center',
+    'Anchor.TopRight': 'top right',
+    'Anchor.MiddleLeft': 'center left',
+    'Anchor.MiddleCenter': 'center center',
+    'Anchor.MiddleRight': 'center right',
+    'Anchor.BottomLeft': 'bottom left',
+    'Anchor.BottomCenter': 'bottom center',
+    'Anchor.BottomRight': 'bottom right',
+  };
+
+  if (typeof value === 'string') {
+    if (value.startsWith('=')) {
+      const anchor = value.substring(1);
+      return anchorMap[anchor] || 'center center';
+    }
+    return anchorMap[value] || 'center center';
+  }
+
+  return 'center center';
+}
+
+/**
+ * Resolve responsive sizing value
+ */
+export function resolveResponsiveSize(value, containerSize) {
+  if (!value) return undefined;
+
+  // Handle percentage values
+  if (typeof value === 'string' && value.endsWith('%')) {
+    return value;
+  }
+
+  // Handle formula objects with responsive calculations
+  if (typeof value === 'object' && value.isFormula) {
+    const formula = value.formula;
+
+    // Handle Parent.Width / Parent.Height
+    if (formula === 'Parent.Width' || formula === 'Parent.Height') {
+      return '100%';
+    }
+
+    // Handle percentage of parent (e.g., Parent.Width * 0.5)
+    const percentMatch = formula.match(/Parent\.(Width|Height)\s*\*\s*([\d.]+)/);
+    if (percentMatch) {
+      const percent = parseFloat(percentMatch[2]) * 100;
+      return `${percent}%`;
+    }
+
+    // Handle subtraction from parent (e.g., Parent.Width - 20)
+    const subMatch = formula.match(/Parent\.(Width|Height)\s*-\s*(\d+)/);
+    if (subMatch) {
+      return `calc(100% - ${subMatch[2]}px)`;
+    }
+
+    // Handle min/max constraints
+    const minMatch = formula.match(/Max\s*\(\s*(\d+)\s*,\s*Parent\.(Width|Height)\s*\)/i);
+    if (minMatch) {
+      return `max(${minMatch[1]}px, 100%)`;
+    }
+
+    const maxMatch = formula.match(/Min\s*\(\s*(\d+)\s*,\s*Parent\.(Width|Height)\s*\)/i);
+    if (maxMatch) {
+      return `min(${maxMatch[1]}px, 100%)`;
+    }
+  }
+
+  // Handle string formulas
+  if (typeof value === 'string' && value.startsWith('=')) {
+    const formula = value.substring(1);
+
+    if (formula === 'Parent.Width' || formula === 'Parent.Height') {
+      return '100%';
+    }
+
+    const percentMatch = formula.match(/Parent\.(Width|Height)\s*\*\s*([\d.]+)/);
+    if (percentMatch) {
+      const percent = parseFloat(percentMatch[2]) * 100;
+      return `${percent}%`;
+    }
+
+    const subMatch = formula.match(/Parent\.(Width|Height)\s*-\s*(\d+)/);
+    if (subMatch) {
+      return `calc(100% - ${subMatch[2]}px)`;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Get aspect ratio from properties
+ */
+export function resolveAspectRatio(value) {
+  if (!value) return undefined;
+
+  // Handle numeric ratios
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  // Handle string ratios like "16:9" or "4/3"
+  if (typeof value === 'string') {
+    const colonMatch = value.match(/^(\d+):(\d+)$/);
+    if (colonMatch) {
+      return `${colonMatch[1]} / ${colonMatch[2]}`;
+    }
+
+    const slashMatch = value.match(/^(\d+)\/(\d+)$/);
+    if (slashMatch) {
+      return `${slashMatch[1]} / ${slashMatch[2]}`;
+    }
+  }
+
+  return undefined;
+}
+
 export default {
   transformPropertiesToStyle,
-  getPropertyValue
+  getPropertyValue,
+  resolveAnchorPoint,
+  resolveResponsiveSize,
+  resolveAspectRatio
 };

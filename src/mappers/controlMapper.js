@@ -17,15 +17,22 @@ export const controlRegistry = {
   'Toggle': 'Toggle',
   'Slider': 'Slider',
   'Rating': 'Rating',
+  'Dropdown': 'ComboBox',
+  'ListBox': 'ComboBox',
 
   // Layout/Container Controls
   'GroupContainer': 'GroupContainer',
   'Container': 'Container',
   'Gallery': 'Gallery',
+  'VerticalGallery': 'Gallery',
+  'HorizontalGallery': 'Gallery',
+  'FlexibleHeightGallery': 'Gallery',
   'TabList': 'TabList',
   'Form': 'Form',
-  'EditForm': 'Form',
-  'DisplayForm': 'Form',
+  'EditForm': 'EditForm',
+  'DisplayForm': 'DisplayForm',
+  'Card': 'Container',
+  'Section': 'Container',
 
   // Display Controls
   'Label': 'Text',
@@ -35,20 +42,55 @@ export const controlRegistry = {
   'HtmlViewer': 'HtmlViewer',
   'Rectangle': 'Rectangle',
   'Circle': 'Circle',
+  'Line': 'Rectangle',
+  'Triangle': 'Rectangle',
+
+  // Data Controls
+  'DataTable': 'DataTable',
+  'Table': 'DataTable',
+
+  // Chart Controls
+  'PieChart': 'PieChart',
+  'BarChart': 'BarChart',
+  'ColumnChart': 'ColumnChart',
+  'LineChart': 'LineChart',
+  'Chart': 'ColumnChart',
 
   // Specialized Controls
   'InfoButton': 'InfoButton',
-  'AddMedia': 'AddMedia',
-  'TabListDataField': 'TabListDataField',
-  'RadioDataField': 'RadioDataField',
-  'ComboBoxDataField': 'ComboBoxDataField',
-  'TextInputDataField': 'TextInputDataField',
-  'DatePickerDataField': 'DatePickerDataField',
+  'AddMedia': 'Image',
+  'Media': 'Image',
+  'Camera': 'Image',
+  'Barcode': 'TextInput',
+  'Microphone': 'Button',
+  'Video': 'Image',
+  'Audio': 'Button',
+  'PdfViewer': 'HtmlViewer',
+  'PowerBI': 'Image',
+  'Map': 'Image',
+
+  // Data field variants
+  'TabListDataField': 'TabList',
+  'RadioDataField': 'Radio',
+  'ComboBoxDataField': 'ComboBox',
+  'TextInputDataField': 'TextInput',
+  'DatePickerDataField': 'DatePicker',
+  'ToggleDataField': 'Toggle',
+  'CheckboxDataField': 'Checkbox',
+  'RatingDataField': 'Rating',
+  'SliderDataField': 'Slider',
 
   // Modern Controls (v2)
   'Button_v2': 'Button',
   'Text_v2': 'Text',
   'TextInput_v2': 'TextInput',
+  'ComboBox_v2': 'ComboBox',
+  'DatePicker_v2': 'DatePicker',
+  'Slider_v2': 'Slider',
+  'Toggle_v2': 'Toggle',
+  'Checkbox_v2': 'Checkbox',
+  'Radio_v2': 'Radio',
+  'Rating_v2': 'Rating',
 
   // Fallback
   'Unknown': 'Unknown'
@@ -142,6 +184,106 @@ export const controlPropertyMappings = {
     'Default': 'defaultChecked',
     'TextOn': 'labelOn',
     'TextOff': 'labelOff'
+  },
+
+  'Slider': {
+    'Default': 'defaultValue',
+    'Value': 'value',
+    'Min': 'min',
+    'Max': 'max',
+    'ShowValue': 'showValue',
+    'Disabled': 'disabled'
+  },
+
+  'Rating': {
+    'Default': 'defaultValue',
+    'Value': 'value',
+    'Max': 'max',
+    'Size': 'size',
+    'Disabled': 'disabled'
+  },
+
+  'Gallery': {
+    'Items': 'items',
+    'TemplateSize': 'templateSize',
+    'TemplatePadding': 'templatePadding',
+    'TemplateFill': 'templateFill',
+    'ShowScrollbar': 'showScrollbar',
+    'Layout': 'layout',
+    'WrapCount': 'wrapCount',
+    'DelayItemLoading': 'delayItemLoading'
+  },
+
+  'Form': {
+    'DataSource': 'dataSource',
+    'Item': 'item',
+    'Mode': 'mode',
+    'Columns': 'columns',
+    'LabelPosition': 'labelPosition',
+    'ShowLabels': 'showLabels',
+    'Valid': 'valid',
+    'Unsaved': 'unsaved',
+    'Error': 'error'
+  },
+
+  'DataTable': {
+    'Items': 'items',
+    'Columns': 'columns',
+    'ShowHeader': 'showHeader',
+    'HeaderHeight': 'headerHeight',
+    'RowHeight': 'rowHeight',
+    'AlternateRowColor': 'alternateRowColor',
+    'SelectionMode': 'selectionMode',
+    'ShowBorder': 'showBorder',
+    'NoDataMessage': 'noDataMessage'
+  },
+
+  'PieChart': {
+    'Items': 'items',
+    'ShowLegend': 'showLegend',
+    'LegendPosition': 'legendPosition',
+    'ShowLabels': 'showLabels',
+    'ShowValues': 'showValues',
+    'Title': 'title',
+    'ColorSet': 'colorSet'
+  },
+
+  'BarChart': {
+    'Items': 'items',
+    'ShowLegend': 'showLegend',
+    'LegendPosition': 'legendPosition',
+    'ShowLabels': 'showLabels',
+    'ShowValues': 'showValues',
+    'Title': 'title',
+    'ColorSet': 'colorSet'
+  },
+
+  'ColumnChart': {
+    'Items': 'items',
+    'ShowLegend': 'showLegend',
+    'LegendPosition': 'legendPosition',
+    'ShowLabels': 'showLabels',
+    'ShowValues': 'showValues',
+    'Title': 'title',
+    'ColorSet': 'colorSet'
+  },
+
+  'LineChart': {
+    'Items': 'items',
+    'ShowLegend': 'showLegend',
+    'LegendPosition': 'legendPosition',
+    'ShowLabels': 'showLabels',
+    'ShowValues': 'showValues',
+    'Title': 'title',
+    'ColorSet': 'colorSet'
+  },
+
+  'TimePicker': {
+    'DefaultTime': 'defaultValue',
+    'SelectedTime': 'value',
+    'Format': 'format',
+    'HintText': 'placeholder',
+    'Disabled': 'disabled'
   }
 };
 
@@ -231,11 +373,17 @@ export function isContainerControl(controlType) {
     'GroupContainer',
     'Container',
     'Gallery',
+    'VerticalGallery',
+    'HorizontalGallery',
+    'FlexibleHeightGallery',
     'TabList',
     'Form',
     'EditForm',
     'DisplayForm',
-    'Screen'
+    'Screen',
+    'Card',
+    'Section',
+    'Header'
   ];
 
   return containerTypes.includes(controlType);
@@ -247,17 +395,58 @@ export function isContainerControl(controlType) {
 export function isInputControl(controlType) {
   const inputTypes = [
     'TextInput',
+    'TextInput_v2',
     'ComboBox',
+    'ComboBox_v2',
+    'Dropdown',
+    'ListBox',
     'DatePicker',
+    'DatePicker_v2',
     'TimePicker',
     'Radio',
+    'Radio_v2',
     'Checkbox',
+    'Checkbox_v2',
     'Toggle',
+    'Toggle_v2',
     'Slider',
-    'Rating'
+    'Slider_v2',
+    'Rating',
+    'Rating_v2'
   ];
 
   return inputTypes.includes(controlType);
+}
+
+/**
+ * Check if a control is a data display type
+ */
+export function isDataControl(controlType) {
+  const dataTypes = [
+    'DataTable',
+    'Table',
+    'Gallery',
+    'VerticalGallery',
+    'HorizontalGallery',
+    'FlexibleHeightGallery'
+  ];
+
+  return dataTypes.includes(controlType);
+}
+
+/**
+ * Check if a control is a chart type
+ */
+export function isChartControl(controlType) {
+  const chartTypes = [
+    'PieChart',
+    'BarChart',
+    'ColumnChart',
+    'LineChart',
+    'Chart'
+  ];
+
+  return chartTypes.includes(controlType);
 }
 
 export default {
@@ -267,5 +456,7 @@ export default {
   transformControlProps,
   getLayoutType,
   isContainerControl,
-  isInputControl
+  isInputControl,
+  isDataControl,
+  isChartControl
 };
